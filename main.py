@@ -5,11 +5,16 @@
 Pure Python 3 standard library only (struct + zlib + os). No network, no
 clock, no randomness: two runs write byte-identical files.
 
-Contents: big dated masthead, 3 numbered headlines, a hand-drawn world map
-with hotspot dots, 13 hand-drawn scene panels, 40 one-line dated stories
-across 14 regions, a UTC timeline, a date-check box and a CLAIM vs REPORTED
-legend. Every story was verified against reporting dated 3 December 2026
-(BBC, The Guardian, France 24, Al Jazeera, TechCrunch, AP, GMA).
+Contents: big dated masthead, 3 numbered headlines, a six-line brief of the
+day, a hand-drawn world map with hotspot dots, 13 hand-drawn scene panels,
+40 one-line dated stories across 14 regions, a UTC timeline, a date-check
+box and a CLAIM vs REPORTED legend. Every story was verified against
+reporting dated 3 December 2026 (BBC, The Guardian, France 24, Al Jazeera,
+TechCrunch, AP, GMA, UN). v2 fact pass: the Ukraine toll is stated as
+nationwide (25 across Ukraine, 10 of them in Kyiv, per BBC/DSNS reporting
+of 3 Dec), the third headline is the UN famine warning for Somalia
+(Secretary-General's statement, reported 3 Dec), and the timeline is UTC
+only (the Manila-time quake report no longer sits on the UTC axis).
 """
 
 import os
@@ -254,20 +259,31 @@ def draw_wrapped(cv, text, x, y, max_w, scale, color, leading):
 # tag: "" = reported fact, "REPORTED" = as reported, "CLAIM" = a claim.
 # ---------------------------------------------------------------------------
 HEADLINES = [
-    ("1. 25 KILLED AS RUSSIAN STRIKES HIT KYIV", "REPORTED", RED),
+    ("1. 25 KILLED IN RUSSIAN STRIKES ACROSS UKRAINE", "REPORTED", RED),
     ("2. 17 KILLED IN PAPUA PROTEST VIOLENCE", "REPORTED", RED),
-    ("3. UK UNIVERSITIES FACE 1.4BN LOSS", "", BLUE),
+    ("3. UN: FAMINE WARNINGS FLASHING RED IN SOMALIA", "", BLUE),
+]
+
+# Six thumbnail-readable briefs under the headlines; every number below was
+# verified against 3 Dec 2026 reporting (BBC/DSNS, AP, UN, OfS, PHIVOLCS).
+BRIEFS = [
+    "Kyiv toll 10 of 25 - German embassy and opera house damaged",
+    "Papua: Jayapura fires kill 6 - 11 bodies found in Paniai",
+    "Somalia: 1.5M people face emergency levels of hunger",
+    "UN aid gap $2.8bn for Somalia, South Sudan and Sudan",
+    "England unis: 1.4bn income drop in 2026-27 - OfS report",
+    "Philippines: M5.0 quake off Balut Island, no damage seen",
 ]
 
 # (region, headline, tag)
 STORIES = [
-    ("Ukraine", "25 killed as Russian strikes hit Kyiv", "REPORTED"),
+    ("Ukraine", "25 killed in strikes across Ukraine, 10 in Kyiv", "REPORTED"),
     ("Indonesia", "At least 17 killed in Papua protest violence", "REPORTED"),
     ("UK", "Hospitals barred from paying hacker ransoms", ""),
     ("UK", "Prince Harry denied extra police protection", "REPORTED"),
     ("UK", "New UK-EU deal on food exports and youth mobility", ""),
     ("UK", "Petrol prices fall 16p, biggest monthly drop", ""),
-    ("UK", "Universities face 1.4bn loss as students fall", ""),
+    ("UK", "England universities face 1.4bn income drop in 2026-27", ""),
     ("UK", "Rosebank oil decision likely pushed to 2027", "REPORTED"),
     ("UK", "Historic 1.7bn rail fleet deal confirmed", ""),
     ("UK", "Nursery CCTV pilot to begin next year", ""),
@@ -296,7 +312,7 @@ STORIES = [
     ("Philippines", "Magnitude 5.0 quake jolts Balut Island", ""),
     ("Ecuador", "Heavy rain floods Babahoyo, blocks hospital", ""),
     ("Ecuador", "Trial ordered for 13 in hospital graft case", ""),
-    ("Africa", "Famine warnings flashing red in Somalia, UN says", ""),
+    ("Africa", "UN: famine warnings flashing red, 1.5M face emergency hunger", ""),
     ("Africa", "Cape Town housing crisis prices out locals", ""),
     ("India", "India approves urban projects worth 6,100 crore", ""),
     ("India", "Kraken fined 8.64 crore rupees over AML rules", ""),
@@ -492,25 +508,32 @@ def render():
         line = text + ("  [" + tag + "]" if tag else "")
         draw_text(cv, line, 24, y, 2, color)
         y += 24
-    cv.fill_rect(24, y + 2, W - 48, 2, INK)
+
+    # Briefs: six thumbnail-readable lines under the headlines
+    draw_text(cv, "IN BRIEF - THE DAY IN SIX LINES", 24, y + 6, 1, MUTED)
+    byy = y + 18
+    for b in BRIEFS:
+        draw_text(cv, b, 24, byy, 2, INK)
+        byy += 20
+    cv.fill_rect(24, byy + 4, W - 48, 2, INK)
 
     # World map
-    my = y + 12
+    my = byy + 14
     draw_centered(cv, "WORLD MAP - HOTSPOTS MARKED IN RED", W // 2, my, 1, MUTED)
-    draw_map(cv, 24, my + 14, W - 48, 120)
+    draw_map(cv, 24, my + 14, W - 48, 84)
 
     # Scenes
-    sy = my + 150
+    sy = my + 112
     draw_centered(cv, "13 DRAWN SCENES FROM TODAY", W // 2, sy, 1, MUTED)
     sw = (W - 48) // 13
     for i, (fn, cap) in enumerate(SCENES):
         bx = 24 + i * sw
-        cv.outline(bx + 2, sy + 14, sw - 4, 60, INK, 1)
-        fn(cv, bx + 2, sy + 14, sw - 4, 60)
-        draw_centered(cv, cap, bx + sw // 2, sy + 78, 1, INK)
+        cv.outline(bx + 2, sy + 14, sw - 4, 46, INK, 1)
+        fn(cv, bx + 2, sy + 14, sw - 4, 46)
+        draw_centered(cv, cap, bx + sw // 2, sy + 64, 1, INK)
 
     # Story list
-    ly = sy + 104
+    ly = sy + 80
     draw_text(cv, "ALL %d STORIES - EVERY ONE DATED 3 DEC 2026"
               % len(STORIES), 24, ly, 1, RED)
     draw_text(cv, "red = CLAIM  blue = REPORTED", W - 24 - text_width(
@@ -521,40 +544,39 @@ def render():
         col = i // rows
         row = i % rows
         x = 24 + col * (col_w + 16)
-        yy = ly + 16 + row * 14
+        yy = ly + 16 + row * 13
         line = "3 Dec \u00b7 %s - %s" % (region, text)
         if tag:
             line += " [%s]" % tag
         draw_text(cv, line, x, yy, 1,
                   RED if tag == "CLAIM" else (BLUE if tag == "REPORTED" else INK))
-    ty = ly + 16 + rows * 14 + 14
+    ty = ly + 16 + rows * 13 + 12
 
     # UTC timeline
     draw_text(cv, "UTC TIMELINE - 3 DECEMBER 2026", 24, ty, 1, RED)
-    tl_y = ty + 40
+    tl_y = ty + 36
     cv.fill_rect(24, tl_y, W - 48, 2, INK)
     for hh in range(0, 25, 3):
         xx = 24 + int(hh * (W - 48) / 24)
         cv.fill_rect(xx, tl_y - 4, 2, 10, INK)
         draw_text(cv, "%02d" % hh, xx - 6, tl_y + 8, 1, MUTED)
-    marks = [0.13, 0.28, 1.5, 2.05, 5.1]
+    marks = [0.13, 0.28, 1.5, 2.05]
     for pos in marks:
         xx = 24 + int(pos * (W - 48) / 24)
         cv.disc(xx, tl_y, 5, RED)
     draw_text(cv, "00:08 Defence startups | 00:17 UK-EU deal | "
-              "01:30 The Papers | 02:03 Afghans | "
-              "05:06 Manila quake report", 24, tl_y - 16, 1, INK)
-    draw_text(cv, "Times are UTC except the Manila report (local time).",
-              24, tl_y + 26, 1, MUTED)
+              "01:30 The Papers | 02:03 Afghans",
+              24, tl_y - 16, 1, INK)
+    draw_text(cv, "All times UTC.", 24, tl_y + 26, 1, MUTED)
 
     # Date check + legend
-    by = tl_y + 52
+    by = tl_y + 44
     bw = (W - 48 - 16) // 2
     cv.outline(24, by, bw, 74, RED, 2)
     draw_text(cv, "DATE CHECK", 36, by + 8, 1, RED)
-    draw_text(cv, "All %d stories dated 3 Dec 2026," % len(STORIES),
+    draw_text(cv, "All %d stories checked against" % len(STORIES),
               36, by + 24, 1, INK)
-    draw_text(cv, "checked against publication dates.",
+    draw_text(cv, "reports published 3 Dec 2026.",
               36, by + 36, 1, INK)
     draw_text(cv, "Day: Thursday 3 December 2026.",
               36, by + 48, 1, INK)
@@ -566,9 +588,9 @@ def render():
               36 + bw + 16, by + 36, 1, INK)
 
     # Footer
-    fy = by + 90
+    fy = by + 82
     draw_centered(cv, "Sources: BBC, The Guardian, France 24, Al Jazeera, "
-                  "TechCrunch, AP, GMA - all dated 3 Dec 2026",
+                  "TechCrunch, AP, GMA, UN - all dated 3 Dec 2026",
                   W // 2, fy, 1, MUTED)
     draw_centered(cv, "Drawn by program - no photos - Thursday 3 December 2026",
                   W // 2, fy + 14, 1, MUTED)
